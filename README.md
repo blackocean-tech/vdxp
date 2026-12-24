@@ -1,8 +1,8 @@
 # VDXP — Visual Data eXchange Protocol
 
-**A unidirectional data transfer protocol over HDMI for air-gapped environments.**
+**A protocol for sending files one way as an HDMI video signal, without a network connection.**
 
-VDXP encodes arbitrary binary data as visual cell patterns displayed on screen. The signal is captured via HDMI output and a USB capture device, then decoded to reconstruct the original data. No network connection. No USB drives.
+VDXP encodes arbitrary binary data as visual cell patterns displayed on screen. The signal is captured via HDMI output and a USB capture device, then decoded to reconstruct the original data. No network connection or USB drive is needed.
 
 ![VDXP Overview](vdxp.png)
 
@@ -22,18 +22,26 @@ VDXP encodes arbitrary binary data as visual cell patterns displayed on screen. 
 
 - **Cell grid encoding** — The display is divided into a uniform grid of cells. Each cell carries multiple bits of data encoded as a color or grayscale level.
 - **Color palettes** — BGR 8-color (cube vertices) for lossy-compressed capture; Y-only grayscale (Y16/Y32/Y64) for uncompressed capture.
-- **Reed-Solomon error correction** — Per-block FEC over GF(2^8) enables reliable transfer even with capture artifacts.
+- **Reed-Solomon error correction** — Per-block FEC over GF(2^8) corrects a limited number of errors caused by capture artifacts.
 - **3-stage decode filter** — Fingerprint check → Header-only decode → Full decode. Minimizes CPU load by rejecting duplicates early.
 - **Loop playback** — Sender displays frames in a continuous loop; receiver collects until all unique frames are received.
 
 ## Key Properties
 
-- **Unidirectional** — Data flows one way only (display → capture). No return channel.
-- **Air-gap safe** — Works across physically isolated networks using only HDMI + USB capture.
-- **Hardware agnostic** — Works with any HDMI output and USB capture device.
-- **Integrity** — Reed-Solomon provides per-block error detection/correction. Application-layer hash verification (e.g., SHA-256) is recommended for end-to-end validation.
+- **One-way data flow** — File data travels from display to capture only, and the protocol has no acknowledgement or return message. See [Limitations](#limitations).
+- **No network connection** — Uses only an HDMI output and a USB capture device.
+- **General-purpose hardware** — Uses off-the-shelf HDMI capture devices. Results depend on the device, and each device needs a suitable profile.
+- **Integrity** — Reed-Solomon provides per-block error detection/correction. The protocol does not verify the whole file, so compare a hash such as SHA-256 after each transfer.
+
+## Limitations
+
+- **Only the video data flows one way.** VDXP itself sends nothing from the receiver back to the sender. HDMI, however, also carries control signals such as DDC and CEC that allow communication in the other direction, and USB is bidirectional. VDXP does not block them, so this setup does not provide hardware-enforced one-way isolation.
+- **Not a certified security product.** VDXP is not a certified data diode and is not a drop-in replacement for one. If you connect separated networks or systems, follow your organization's security policy.
+- **No automatic end-to-end check.** The receiver does not compare file hashes. Compare SHA-256 values yourself after each transfer.
 
 ## Performance Range
+
+Reference values measured with a single PC acting as both sender and receiver. They are not guaranteed.
 
 | Configuration | Throughput | Hardware |
 |---------------|-----------|----------|
@@ -58,4 +66,4 @@ This document is released under the [CC-BY-4.0](LICENSE) license.
 ## Contact
 
 - **Black Ocean Technologies** — [blackocean.tech](https://blackocean.tech/)
-- Enterprise / government inquiries: **contact@blackocean.tech**
+- Business inquiries: **contact@blackocean.tech**
