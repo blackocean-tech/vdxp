@@ -16,7 +16,7 @@ VDXP encodes arbitrary binary data as visual cell patterns displayed on screen. 
 
 1. **Sender** splits a file into chunks, applies Reed-Solomon error correction, and renders each chunk as a grid of colored (or grayscale) cells on the HDMI output.
 2. **Capture device** digitizes the HDMI signal via USB.
-3. **Receiver** decodes cell values, corrects errors via RS, and reassembles the original file.
+3. **Receiver** decodes cell values, corrects errors via RS, reassembles the original file, and checks its SHA-256 before saving.
 
 ### Key Design Elements
 
@@ -31,13 +31,14 @@ VDXP encodes arbitrary binary data as visual cell patterns displayed on screen. 
 - **One-way data flow** — File data travels from display to capture only, and the protocol has no acknowledgement or return message. See [Limitations](#limitations).
 - **No network connection** — Uses only an HDMI output and a USB capture device.
 - **General-purpose hardware** — Uses off-the-shelf HDMI capture devices. Results depend on the device, and each device needs a suitable profile.
-- **Integrity** — Reed-Solomon provides per-block error detection/correction. The protocol does not verify the whole file, so compare a hash such as SHA-256 after each transfer.
+- **Integrity** — Reed-Solomon corrects errors block by block. Each frame also carries a CRC-32 and the SHA-256 of all data, and the receiver saves the file only if the values match.
 
 ## Limitations
 
 - **Only the video data flows one way.** VDXP itself sends nothing from the receiver back to the sender. HDMI, however, also carries control signals such as DDC and CEC that allow communication in the other direction, and USB is bidirectional. VDXP does not block them, so this setup does not provide hardware-enforced one-way isolation.
 - **Not a certified security product.** VDXP is not a certified data diode and is not a drop-in replacement for one. If you connect separated networks or systems, follow your organization's security policy.
-- **No automatic end-to-end check.** The receiver does not compare file hashes. Compare SHA-256 values yourself after each transfer.
+- **The check does not identify the sender.** Comparing SHA-256 finds data lost or damaged during the transfer. It does not show who sent the file or whether it was altered before sending.
+- **The check works only if both sides use a recent version.** Combined with a vdxpy version from before 2026-12-29, the file is saved without this check. Use the current version on both PCs.
 
 ## Performance Range
 
